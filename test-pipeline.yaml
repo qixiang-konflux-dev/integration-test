@@ -1,0 +1,38 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: simple-test
+spec:
+  params:
+    - name: SNAPSHOT
+      type: string
+      description: |
+        For simplicity, we expect a single component inside our snapshot
+          {
+            "components": [
+              {
+                "containerImage": "quay.io/example/repo:latest"
+              }
+            ]
+          }
+  tasks:
+    - name: test-image
+      params:
+        - name: SNAPSHOT
+          value: "$(params.SNAPSHOT)"
+      taskSpec:
+        params:
+          - name: SNAPSHOT
+            type: string
+        steps:
+          - name: test-simple
+            image: registry.access.redhat.com/ubi9-minimal:latest@sha256:6fc28bcb6776e387d7a35a2056d9d2b985dc4e26031e98a2bd35a7137cd6fd71
+            env:
+              - name: SNAPSHOT
+                value: "$(params.SNAPSHOT)"
+              - name: NAMESPACE
+                value: "$(context.pipelineRun.namespace)"
+            script: |
+              #!/usr/bin/bash
+              set -euxo pipefail
+              echo "This is a fake test"
